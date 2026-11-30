@@ -1,0 +1,24 @@
+name: PLM warp demo QA
+on:
+  push:
+    paths:
+      - 'research/warp-drive/v2.0/**'
+      - '.github/workflows/plm-warp-demos.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python research/warp-drive/v2.0/model.py
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: node research/warp-drive/v2.0/test-demos.mjs
