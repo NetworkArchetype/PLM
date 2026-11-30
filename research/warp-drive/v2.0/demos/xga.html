@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>XGA feedback</title><style>body{font:18px system-ui;max-width:750px;margin: auto;padding:24px;background:#101c2c;color:#eef}label{display:block;margin:20px 0}input{width:100%}pre{white-space:pre-wrap;background:#20344b;padding:20px}svg{width:100%;height:auto}button{padding:12px}</style><h1>XGA feedback</h1><p>Standalone PLM research simulation. Assumed coupling; not experimental warp propulsion.</p><div id="controls"></div><pre id="out" aria-live="polite"></pre><svg id="plot" viewBox="0 0 320 160" role="img" aria-label="Model visualization"></svg><button id="reset">Reset</button><script>
+const mode="xga",R=Math.PI*(1+Math.sqrt(5))/2/Math.E,c=299792458,G=6.67430e-11,mu=4*Math.PI*1e-7;
+const specs={eta:[0,4,.001,1.5],kappa:[0,2,.01,1],delta:[.1,20,.1,1],B:[1,100,1,10],volume:[1,100,1,1],target:[-1,2,.01,.5],cycles:[0,60,1,30]};
+const keys={equilibrium:['eta'],quantum:['eta'],warp:['eta','kappa','delta'],energy:['B','volume'],xga:['target','cycles']}[mode],inputs={};
+for(const k of keys){const [min,max,step,value]=specs[k],l=document.createElement('label'),i=document.createElement('input');l.textContent=k;i.type='range';Object.assign(i,{min,max,step,value});l.append(i);controls.append(l);inputs[k]=i;i.oninput=draw;}
+function draw(){const v=k=>Number(inputs[k]?.value??specs[k][3]),eta=v('eta'),W=R*(eta-1),beta=v('kappa')*W,p=Math.sin(Math.PI*W)**2,u=-(c**4)*beta**2/(128*Math.PI*G*v('delta')**2),U=v('B')**2/(2*mu)*v('volume');let vals=[],s='';
+if(mode==='equilibrium'){s='R = '+R+'\neta = '+eta+'\nW = '+W;vals=Array.from({length:101},(_,i)=>R*(i/25-1));}
+if(mode==='quantum'){s='H → Rz → H → measurement\nW = '+W+'\nP(0) = '+(1-p)+'\nP(1) = '+p;vals=Array.from({length:101},(_,i)=>Math.sin(Math.PI*R*(i/25-1))**2);}
+if(mode==='warp'){s='eta = '+eta+'\nAssumed beta = '+beta+'\nRequired wall energy density = '+u.toExponential(6)+' J/m³';vals=Array.from({length:101},(_,i)=>-(c**4)*(v('kappa')*R*(i/25-1))**2/(128*Math.PI*G*v('delta')**2));}
+if(mode==='energy'){s='B = '+v('B')+' T\nStored energy = '+U.toExponential(6)+' J\nEquivalent mass = '+(U/c**2).toExponential(6)+' kg';vals=Array.from({length:101},(_,i)=>i*i/(2*mu)*v('volume'));}
+if(mode==='xga'){let w=0;vals=[Math.abs(v('target'))];for(let i=0;i<v('cycles');i++){w+=.25*(v('target')-w);vals.push(Math.abs(v('target')-w));}s='Target W = '+v('target')+'\nCycles = '+v('cycles')+'\nFinal W = '+w+'\nResidual = '+vals.at(-1);}
+out.textContent=s;const lo=Math.min(...vals,0),hi=Math.max(...vals,0),span=hi-lo||1;plot.innerHTML='<polyline fill="none" stroke="#72d5ee" stroke-width="2" points="'+vals.map((n,i)=>(10+300*i/Math.max(1,vals.length-1))+','+(150-140*(n-lo)/span)).join(' ')+'"/>'; }
+reset.onclick=()=>{for(const k of keys)inputs[k].value=specs[k][3];draw()};draw();
+</script></html>
