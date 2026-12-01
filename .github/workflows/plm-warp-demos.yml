@@ -2,6 +2,7 @@ name: PLM warp demo QA
 on:
   push:
     paths:
+      - 'VERSION'
       - 'research/warp-drive/v2.0/**'
       - '.github/workflows/plm-warp-demos.yml'
   pull_request:
@@ -35,3 +36,30 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright@1.51.1
       - run: npx playwright install --with-deps ${{ matrix.engine }}
       - run: node research/warp-drive/v2.0/test-demos.mjs ${{ matrix.engine }}
+
+  tag-testing-revision:
+    # Explicit one-version request only; never retag or tag PRs/master.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/plm-warp-testing' && contains(github.event.head_commit.message, '[tag v0.3.000001]')
+    needs: [model, browsers]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Publish requested immutable testing tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(cat VERSION)"
+          test "$version" = "v0.3.000001"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if git ls-remote --exit-code --tags origin "refs/tags/$version" >/dev/null; then
+            git fetch origin "refs/tags/$version:refs/tags/$version"
+            test "$(git rev-list -n 1 "$version")" = "$GITHUB_SHA"
+          else
+            git tag "$version" "$GITHUB_SHA"
+            git push origin "refs/tags/$version:refs/tags/$version"
+          fi

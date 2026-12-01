@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "plm-formalized"
-version = "0.1.0"
+version = "0.3.000001"
 description = "Formalized PLM (Pi–Lambda–Mu) symbolic model"
 readme = "README.md"
 requires-python = ">=3.9"
